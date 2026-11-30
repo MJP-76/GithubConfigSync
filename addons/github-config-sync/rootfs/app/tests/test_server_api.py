@@ -2504,5 +2504,108 @@ class UnmatchedSelectionEndpointTests(ServerApiSetup, unittest.TestCase):
         self.assertEqual(state["last_scan"]["unmatched_count"], 1)
 
 
+class ThemeOptionTests(ServerApiSetup, unittest.TestCase):
+    """The theme has to reach disk and survive a save that omits it.
+
+    _persist_options replaces the options file wholesale, so a key missing from
+    the candidate is erased on every save. The theme is also read back by the
+    UI on load, which means a value that resets silently would repaint the page
+    on the next poll-free reload without anyone choosing it.
+    """
+
+    def _base_options(self) -> dict[str, object]:
+        return {
+            "github_repository": "owner/repo",
+            "github_branch": "main",
+            "github_token": "gho_test",
+            "dry_run": True,
+            "theme": "dark",
+        }
+
+    def test_the_default_is_auto(self) -> None:
+        body = self.client.get("/api/options").get_json()
+
+        self.assertEqual(body.get("theme"), "auto")
+
+    def test_a_theme_can_be_chosen_and_is_stored(self) -> None:
+        self._write_options(self._base_options())
+
+        self.client.post("/api/options", json={"theme": "light"})
+
+        self.assertEqual(server._merge_options().get("theme"), "light")
+
+    def test_a_save_without_the_key_keeps_the_stored_theme(self) -> None:
+        self._write_options(self._base_options())
+
+        response = self.client.post("/api/options", json={"github_repository": "owner/repo"})
+
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertEqual(server._merge_options().get("theme"), "dark")
+
+    def test_an_unknown_theme_never_takes_hold(self) -> None:
+        self._write_options(self._base_options())
+
+        self.client.post("/api/options", json={"theme": "midnight-neon"})
+
+        self.assertEqual(server._merge_options().get("theme"), "dark")
+
+    def test_the_theme_reaches_the_configuration_tab(self) -> None:
+        """Supervisor only accepts keys the schema lists, so the push needs it."""
+        self.assertIn("theme", server.SUPERVISOR_OPTION_KEYS)
+
+
+class ThemeControlTests(unittest.TestCase):
+    """The picker has to exist, be wired, and agree with the schema.
+
+    Controls here have gone decorative before: a missed key in the save
+    payload, or a missing listener, passes every functional test because
+    nothing exercises the markup. These read the file itself.
+    """
+
+    def _html(self) -> str:
+        return (APP_ROOT / "static" / "index.html").read_text(encoding="utf-8")
+
+    def _schema(self) -> str:
+        return (APP_ROOT.parents[1] / "config.yaml").read_text(encoding="utf-8")
+
+    def test_the_schema_states_auto_first(self) -> None:
+        # The first value of a Supervisor list() schema is the default.
+        self.assertIn("theme: list(auto|light|dark)?", self._schema())
+
+    def test_there_is_exactly_one_picker_with_three_choices(self) -> None:
+        html = self._html()
+        self.assertEqual(html.count('id="themeMode"'), 1)
+        choices = re.findall(r'<option value="(auto|light|dark)">', html)
+        self.assertEqual(choices, ["auto", "light", "dark"])
+
+    def test_the_picker_sits_in_the_header(self) -> None:
+        html = self._html()
+        before_badge = html.split('id="versionBadge"', 1)[0]
+        self.assertIn('id="themeMode"', before_badge, "the theme picker should be in the header")
+
+    def test_the_picker_is_wired_to_repaint_and_save(self) -> None:
+        html = self._html()
+        self.assertIn('el.themeMode.addEventListener("change"', html)
+        self.assertIn("applyTheme(el.themeMode.value)", html)
+        self.assertIn('theme: el.themeMode.value || "auto"', html)
+        self.assertIn("el.themeMode.value = THEME_MODES.includes(data.theme)", html)
+
+    def test_the_theme_is_applied_before_the_stylesheet(self) -> None:
+        """Otherwise a dark page flashes its light palette on every load."""
+        html = self._html()
+        self.assertIn('setAttribute("data-theme"', html)
+        self.assertLess(html.index('setAttribute("data-theme"'), html.index("<style>"))
+
+    def test_the_dark_palette_exists(self) -> None:
+        html = self._html()
+        self.assertIn(':root[data-theme="dark"]', html)
+        self.assertIn("color-scheme: dark;", html)
+
+    def test_following_the_device_is_honoured(self) -> None:
+        html = self._html()
+        self.assertIn("(prefers-color-scheme: dark)", html)
+        self.assertIn('if ((el.themeMode.value || "auto") === "auto") applyTheme("auto")', html)
+
+
 if __name__ == "__main__":
     unittest.main()

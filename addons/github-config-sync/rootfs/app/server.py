@@ -48,6 +48,11 @@ DEFAULT_NEW_REPO_NAME = "ha-github-config-sync"
 ADDON_REPO_MARKER_PATH = ".github-config-sync-addon.json"
 ADDON_SOURCE_REPO = "MJP-76/GithubConfigSync"
 SENSITIVE_WARNING_PATH = "SECURITY_UPLOAD_WARNINGS.md"
+# Appearance of the add-on's own web UI. "auto" follows the device/browser
+# light-dark preference; Home Assistant's chosen theme does not reach an
+# ingress iframe, so it cannot be read from here.
+THEME_MODES = ("auto", "light", "dark")
+DEFAULT_THEME = "auto"
 
 DATA_DIR = Path("/data")
 SUPERVISOR_OPTIONS_PATH = DATA_DIR / "options.json"
@@ -91,6 +96,7 @@ SUPERVISOR_OPTION_KEYS = frozenset(
         "sync_paths",
         "repo_layout",
         "migrate_layout",
+        "theme",
     }
 )
 
@@ -252,6 +258,7 @@ DEFAULT_OPTIONS: dict[str, Any] = {
     "sync_paths": "",
     "repo_layout": REPO_LAYOUT_PREFIXED,
     "migrate_layout": False,
+    "theme": DEFAULT_THEME,
 }
 
 
@@ -508,6 +515,23 @@ def _pick_repo_layout(payload: dict[str, Any]) -> str:
     if value in REPO_LAYOUTS:
         return value
     return REPO_LAYOUT_PREFIXED
+
+
+def _pick_theme(payload: dict[str, Any]) -> str:
+    """Accept auto|light|dark, an absent key keeps what is stored.
+
+    Same shape as _pick_repo_layout: an older client, a hand-rolled call or a
+    typo must not repaint the page, and an absent key means "unchanged" rather
+    than "back to auto".
+    """
+    if "theme" in payload:
+        value = str(payload.get("theme") or "").strip().lower()
+        if value in THEME_MODES:
+            return value
+    stored = str(_merge_options().get("theme") or "").strip().lower()
+    if stored in THEME_MODES:
+        return stored
+    return DEFAULT_THEME
 
 
 def _migrated_flag(armed: bool, dry_run: bool) -> dict[str, Any]:
@@ -1557,6 +1581,7 @@ def set_options():
             if "migrate_layout" in payload
             else bool(_merge_options().get("migrate_layout", False))
         ),
+        "theme": _pick_theme(payload),
     }
 
     valid, message = _validate_payload(candidate)

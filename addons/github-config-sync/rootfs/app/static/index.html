@@ -4,9 +4,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Github Config Sync</title>
+    <script>
+      // Paint in the right theme before the stylesheet applies. This is a
+      // cache of the saved setting, not the source of truth: loadOptions()
+      // reconciles it with the server once /api/options answers.
+      (function () {
+        var mode = "auto";
+        try {
+          mode = window.localStorage.getItem("github-config-sync-theme") || "auto";
+        } catch (error) {
+          // Storage blocked: fall back to the device preference below.
+        }
+        var prefersDark =
+          mode === "dark" ||
+          (mode !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.setAttribute("data-theme", prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme-mode", mode);
+      })();
+    </script>
     <style>
       :root {
-        color-scheme: light dark;
+        color-scheme: light;
         --bg: var(--primary-background-color, #f6f7fb);
         --card: var(--card-background-color, #ffffff);
         --card-2: var(--secondary-background-color, #f2f4f8);
@@ -17,6 +35,24 @@
         --ok: var(--state-active-color, #10b981);
         --err: var(--error-color, #ef4444);
         --border: var(--divider-color, #dbe3ee);
+      }
+
+      /* Home Assistant's theme variables do not cross the ingress iframe
+         boundary, so the fallbacks above are what the page actually uses and
+         the palette has to be stated twice. The script in <head> resolves
+         auto to the device preference before first paint. */
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: var(--primary-background-color, #101216);
+        --card: var(--card-background-color, #191c22);
+        --card-2: var(--secondary-background-color, #232830);
+        --muted: var(--secondary-text-color, #9aa4b2);
+        --text: var(--primary-text-color, #e7eaf0);
+        --accent: var(--accent-color, #5b8def);
+        --accent-2: var(--accent-color, #4c7fe0);
+        --ok: var(--state-active-color, #34d399);
+        --err: var(--error-color, #f87171);
+        --border: var(--divider-color, #333a46);
       }
 
       body {
@@ -121,8 +157,8 @@
       }
 
       button.secondary {
-        background: var(--secondary-background-color, #e5e7eb);
-        color: var(--primary-text-color, #111827);
+        background: var(--card-2);
+        color: var(--text);
         box-shadow: none;
       }
 
@@ -289,6 +325,12 @@
             <p class="subtle">GitHub-backed Home Assistant sync, device login, repository selection, and live upload control.</p>
           </div>
           <div class="row" style="justify-content: flex-end">
+            <label for="themeMode" class="subtle" style="margin: 0">Theme</label>
+            <select id="themeMode" style="padding: 7px 10px; font-size: 0.85rem">
+              <option value="auto">Auto (this device)</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
             <span id="versionBadge" class="pill status">Version...</span>
             <span id="status" class="pill status">Loading...</span>
           </div>
@@ -660,6 +702,7 @@
       const el = {
         status: document.getElementById("status"),
         versionBadge: document.getElementById("versionBadge"),
+        themeMode: document.getElementById("themeMode"),
         repo: document.getElementById("repo"),
         authMethod: document.getElementById("authMethod"),
         authMethodHelp: document.getElementById("authMethodHelp"),
@@ -762,6 +805,29 @@
 
       function apiUrl(path) {
         return `${ingressBase}${path.replace(/^\/+/, "")}`;
+      }
+
+      const THEME_KEY = "github-config-sync-theme";
+      const THEME_MODES = ["auto", "light", "dark"];
+
+      // Home Assistant's selected theme is not exposed to an ingress iframe,
+      // so "auto" means the device or browser preference - the same signal
+      // HA's own Auto theme follows. The script in <head> applies the cached
+      // value before first paint; this keeps it applied and writes it back.
+      function applyTheme(mode) {
+        const chosen = THEME_MODES.includes(mode) ? mode : "auto";
+        const dark =
+          chosen === "dark" ||
+          (chosen !== "light" &&
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme-mode", chosen);
+        try {
+          window.localStorage.setItem(THEME_KEY, chosen);
+        } catch (error) {
+          // Storage blocked: the server value still applies after options load.
+        }
       }
 
       function setStatus(message, ok = true) {
@@ -1056,6 +1122,8 @@
         el.authMethod.value = data.auth_method || "device_flow";
         el.branch.value = data.github_branch || "main";
         el.versionRetention.value = data.version_retention_count || 7;
+        el.themeMode.value = THEME_MODES.includes(data.theme) ? data.theme : "auto";
+        applyTheme(el.themeMode.value);
         el.dryRun.checked = Boolean(data.dry_run);
         el.autoSyncEnabled.checked = Boolean(data.auto_sync_enabled);
         updateSchedulerStatus(Boolean(data.auto_sync_enabled));
@@ -1352,6 +1420,7 @@
           existing_repo_confirmed_for:
             repoMode === "existing" && el.existingRepoRiskAck.checked ? el.repo.value.trim() : "",
           github_repository: el.repo.value.trim(),
+          theme: el.themeMode.value || "auto",
           auth_method: el.authMethod.value,
           github_branch: el.branch.value.trim() || "main",
           version_retention_count: Number(el.versionRetention.value || "7"),
@@ -1894,6 +1963,20 @@
         }
       }
 
+      el.themeMode.addEventListener("change", () => {
+        // A pick is deliberate, so repaint immediately and save without the
+        // typing debounce.
+        applyTheme(el.themeMode.value);
+        scheduleAutoSave(true);
+      });
+      if (window.matchMedia) {
+        const schemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+        const onSchemeChange = () => {
+          if ((el.themeMode.value || "auto") === "auto") applyTheme("auto");
+        };
+        if (schemeQuery.addEventListener) schemeQuery.addEventListener("change", onSchemeChange);
+        else if (schemeQuery.addListener) schemeQuery.addListener(onSchemeChange);
+      }
       if (el.syncMode) el.syncMode.addEventListener("change", applySyncMode);
       [
         el.repo,

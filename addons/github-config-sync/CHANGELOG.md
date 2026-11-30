@@ -24,6 +24,14 @@ Prefer files at the root instead? Set `repo_layout: flat` in the add-on's option
 
 ## Latest Releases
 
+## 1.7.14
+
+**A dark theme for the add-on's own web UI, and an end to the half-dark page in system dark mode.**
+
+- **Theme picker in the header** — Auto, Light or Dark. Auto follows the device or browser light/dark preference. The choice is saved with the other add-on options (`theme`), so it survives a reload and an add-on restart, and it is also settable from the add-on's Configuration tab. It repaints immediately and applies before the first paint, so a dark page no longer flashes white on load.
+- **Home Assistant's theme cannot be followed, and is not.** HA does not pass its selected theme into an add-on's ingress page — that page is a separate document — so Auto uses the device preference, the same signal HA's own Auto theme uses.
+- **The page no longer advertises one scheme and paints another.** `color-scheme: light dark` turned inputs, selects and scrollbars dark with the OS while every colour came from a light-only fallback, because HA's theme variables never reach the iframe. Both palettes are now stated explicitly.
+
 ## 1.7.13
 
 Four defects fixed, two of them security-relevant, all from reports in #46 and #8.

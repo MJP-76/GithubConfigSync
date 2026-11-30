@@ -1,6 +1,6 @@
 name: "Github Config Sync"
 description: "Home Assistant app for GitHub config sync operations, not backups. Private repositories are strongly recommended; public visibility is optional."
-version: "1.7.13"
+version: "1.7.14"
 slug: "github_config_sync_web"
 url: "https://github.com/MJP-76/GithubConfigSync"
 init: false
@@ -31,6 +31,7 @@ options:
   github_repository: ""
   github_branch: "main"
   github_token: ""
+  theme: "auto"
 schema:
   auth_method: str?
   repo_mode: str?
@@ -67,3 +68,6 @@ schema:
   # config/. The sync records a marker in the repository root, and the UI
   # greys the tick box out once that marker exists.
   migrate_layout: bool?
+  # Appearance of the add-on's own web UI. "auto" follows the device/browser
+  # light-dark preference; the header also has a picker that writes here.
+  theme: list(auto|light|dark)?
