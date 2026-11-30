@@ -14,10 +14,10 @@ Home Assistant **add-on** for syncing your config folder to GitHub. This is a co
 **Private repositories are strongly recommended.** Use caution with public repos and any two-way sync tools that also write to your Home Assistant config tree — they can cause local config loss or unexpected deletions.
 
 <!-- VERSION:START -->
-- Integration version: `1.7.13`
-- Add-on version: `1.7.13`
+- Integration version: `1.7.14`
+- Add-on version: `1.7.14`
 - Channel: `stable`
-- Release tag: `v1.7.13`
+- Release tag: `v1.7.14`
 <!-- VERSION:END -->
 
 ## Support me
@@ -80,6 +80,7 @@ You can add extra patterns in the app UI. Live uploads also write a root `SECURI
 - A managed `.gitignore` is created with HA defaults and your extra patterns.
 - Keep the repository private if your config contains sensitive data.
 - After a release, Home Assistant may need a rebuild/reinstall to pick up UI changes from the add-on image.
+- The interface follows this device's light/dark preference by default. Change it with **Theme** in the app header, or set `theme: light` / `theme: dark` / `theme: auto` in the add-on configuration.
 
 ## Development
 

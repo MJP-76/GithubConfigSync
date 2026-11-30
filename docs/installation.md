@@ -30,6 +30,16 @@
     without touching the remote. Confirm the plan looks right before enabling
     live syncs, especially on a freshly adopted repository.
 
+## Appearance
+
+The web UI follows your device's light/dark setting by default. Pick **Auto**,
+**Light** or **Dark** from **Theme** in the app header — the choice is saved with
+the other add-on options, so it survives a reload and an add-on restart. The
+same setting is available as `theme` in the add-on configuration.
+
+Home Assistant's own theme cannot be followed directly: an add-on's ingress page
+is a separate document and HA does not pass its selected theme into it.
+
 ## After a release
 
 After a release, Home Assistant may need a rebuild/reinstall to pick up UI

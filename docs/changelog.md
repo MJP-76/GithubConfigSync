@@ -7,6 +7,12 @@ and on [GitHub Releases](https://github.com/MJP-76/GithubConfigSync/releases).
 Counts are deliberately not stated — this file used to claim a release total
 that drifted the moment the repository grew past it.
 
+## 1.7.14
+
+- **Dark theme** — follows the device by default; **Theme** in the header picks Auto, Light or Dark and saves with the other add-on options (`theme`), so it survives a reload and an add-on restart.
+- **No more half-dark page** — `color-scheme: light dark` used to flip inputs and scrollbars while the page stayed light, because Home Assistant's theme variables do not reach an ingress iframe. Both palettes are explicit now, and the theme is applied before first paint.
+- **Auto is the device preference** — HA does not pass its own selected theme into the add-on's ingress page, so it cannot be followed directly.
+
 ## 1.7.13
 
 - **JSON credentials no longer bypass the content check** — `"password": "hunter2"` was missed because a quote sits between key and colon; `access_token` and `refresh_token` were missed because `_` breaks the word boundary. With `/addon_configs` a default folder, this could ship credentials under default settings.

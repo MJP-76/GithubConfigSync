@@ -2,6 +2,24 @@
 
 ## Latest Releases
 
+## 1.7.14
+
+**The web UI has a dark theme, and it no longer looks half-dark in system dark mode.**
+
+- **A theme picker in the header** — Auto, Light or Dark. Auto follows the device or browser light/dark preference; the choice is saved with the other add-on options (`theme`), so it survives a reload and an add-on restart, and it is also settable from the add-on's Configuration tab.
+- **Home Assistant's own theme is not followed, and cannot be.** HA does not pass its selected theme into an add-on's ingress page — the page is a separate document — so Auto uses the same device signal HA's own Auto theme uses.
+- **The half-dark page is fixed.** The stylesheet advertised `light dark` while every colour came from a light-only fallback, so inputs, selects and scrollbars turned dark with the OS while the page stayed white. Both palettes are now stated explicitly, and the theme is applied before the first paint, so a dark page no longer flashes white on load.
+
+## 1.7.13
+
+Four defects fixed, two of them security-relevant, all from reports in #46 and #8.
+
+- **JSON credentials no longer bypass the sensitive-content check.** The pattern required a separator straight after the key, and JSON puts a quote in between — so `"password": "hunter2"` was never matched while `password: hunter2` was. Since `/addon_configs` became a default folder, an add-on writing credentials to an options file could ship them with default settings. `access_token`, `refresh_token` and `id_token` were missed too, because `_` is a word character and `token` finds no boundary inside them.
+- **`.gitignore` rules stopped matching after the layout change.** Anchored patterns were matched against repo keys carrying the `config/` prefix, so `custom_components/*` silently stopped covering `config/custom_components/...`. Both spellings are tried now.
+- **The dry-run plan showed a subset and said nothing.** Lists are capped at 50 while counts stay complete, so 70 upserts arrived as 50 names beside a count of 70. The panel now appends `… and N more not shown`.
+- **A file scrubbed of secrets is no longer blocked for naming one.** `password: !secret wifi_password` matched on the key alone, so a config with every credential behind a secret reference was held back. Whole `key: !secret value` lines are stripped before matching.
+- **Documented what `safe_config_paths` cannot do** — it is not a route into `.storage`.
+
 ## 1.7.12
 
 Two fixes, both about a preview meaning a preview.

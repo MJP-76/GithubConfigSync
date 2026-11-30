@@ -7,12 +7,12 @@ Single source of truth for project status, architecture, security and product de
 ## Current Status
 
 <!-- VERSION:START -->
-- Integration version: `1.7.13`
-- Add-on version: `1.7.13`
+- Integration version: `1.7.14`
+- Add-on version: `1.7.14`
 - Channel: `stable`
-- Release tag: `v1.7.13`
+- Release tag: `v1.7.14`
 <!-- VERSION:END -->
-- **Last updated:** 2026-10-06
+- **Last updated:** 2026-11-30
 - **Repo:** `MJP-76/GithubConfigSync` — single repo, single version on `main`
 - **Add-on path:** `addons/github-config-sync/`
 - **Integration path:** `custom_components/github_config_sync/`
@@ -166,6 +166,12 @@ Moved to [AGENTS.md](AGENTS.md) — see *Releases* for both the workflow and the
 - Path safety via is_relative_to; retry on transient 5xx; pinned base image
 - Legacy custom_components stripped to redirect-only
 - Removed dead code (_require_ingress, _delete_remote_tree_except)
+
+### v1.7.14 — Theme
+
+- **Feature**: Dark theme for the add-on web UI, with a header picker (Auto / Light / Dark) that persists in the `theme` option and is settable from the Configuration tab
+- **Fix**: `color-scheme: light dark` flipped native controls while the palette stayed light-only; both palettes are explicit and the theme is applied before first paint
+- **Note**: Home Assistant's selected theme is not exposed to an ingress iframe, so Auto follows the device preference
 
 ### v1.6.0 — UI Fix & Stability
 
